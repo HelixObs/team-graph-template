@@ -17,6 +17,11 @@ request: Claude Code, or another coding agent that reads `AGENTS.md`
 (Codex, Cursor, GitHub Copilot's agent, Gemini CLI). A chat in a web
 browser can't do this.
 
+New to this? The full guide, with a quick start, is
+[Teaching Sherlock about your systems](https://github.com/HelixObs/sherlock/blob/main/docs/teaching-sherlock.md)
+in Sherlock's repo (ask whoever runs Sherlock for access if the link
+doesn't open).
+
 ## Setting up
 
 1. Create your repo from this template ("Use this template" on GitHub), in
