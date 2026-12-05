@@ -1,0 +1,34 @@
+# On every merge to main: check the graph, then publish graph.json as the
+# asset of the release tagged "graph", replacing the last one. Sherlock reads
+#   https://github.com/<org>/<repo>/releases/download/graph/graph.json
+name: Publish graph
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency: publish-graph
+jobs:
+  publish:
+    # Not in the template itself, only in the repos made from it.
+    if: ${{ !github.event.repository.is_template }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml
+      - run: python3 tools/graph.py check
+        env:
+          GITHUB_TOKEN: ${{ secrets.SITE_GRAPH_TOKEN }}
+      - name: Publish graph.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view graph >/dev/null 2>&1; then
+            gh release upload graph graph.json --clobber
+          else
+            gh release create graph graph.json --title "Team graph" \
+              --notes "graph.json for Sherlock, replaced on every merge to main."
+          fi

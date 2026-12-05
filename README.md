@@ -1,0 +1,84 @@
+# Team system graph
+
+This repo describes the systems your team runs, as a graph Sherlock reads:
+what runs where, what depends on what, where data goes next, and where the
+runbook, logs and code for each part are. Sherlock merges it with the site's
+shared nodes and the other teams' graphs, and uses it to answer the operator
+on shift.
+
+Most of the work is done in a conversation with your AI tool; this repo is
+where the result lives and gets reviewed. Open Claude Code in this repo and
+say **"Teach Sherlock about our system"**: the `teach-sherlock` skill in
+`.claude/skills/` takes it from there.
+
+Use an AI tool that works inside a clone of this repo, in your terminal
+or editor, so it can read your code, run the check and open the pull
+request: Claude Code, or another coding agent that reads `AGENTS.md`
+(Codex, Cursor, GitHub Copilot's agent, Gemini CLI). A chat in a web
+browser can't do this.
+
+## Setting up
+
+1. Create your repo from this template ("Use this template" on GitHub), in
+   your team's GitHub org. It can be private.
+2. In `graph.config.json`, set `team` to your team's name (lowercase, with
+   dashes) and `site_graph` to the URL of your site's graph, which your site
+   maintainer gives you.
+3. Name your reviewers in `.github/CODEOWNERS`.
+4. If the site graph is private, add a repo secret `SITE_GRAPH_TOKEN` with a
+   token that can read it.
+5. Merge something to `main` once, so the publish workflow creates the
+   `graph` release. Then ask your site maintainer to register this URL:
+   `https://github.com/<org>/<repo>/releases/download/graph/graph.json`
+6. Give Sherlock read access with a fine-grained token for your org, as
+   your site's guide describes.
+
+## Working on the graph
+
+```bash
+pip install pyyaml                      # once
+python3 tools/graph.py check            # build graph.json and check it with the site's shared nodes
+python3 tools/graph.py view             # the same, then open it in your browser
+```
+
+Each node is one file, `systems/nodes/<kind>/<id>.yaml`:
+
+```yaml
+id: ingest-host
+name: Ingest host
+kind: host
+runs_on: shared-cluster            # a node in this graph or the site graph
+summary: Receives raw data from the instrument and writes it to the ingest disk.
+runbook: https://wiki.example.org/Ingest_host
+sources:
+  - kind: wiki
+    ref: https://wiki.example.org/Ingest_host#Hardware
+    title: "Wiki: Ingest host › Hardware"
+depends_on:
+  - target: site-network
+    why: receives data over it
+    sources:
+      - kind: doc
+        ref: https://github.com/example-org/ingest/blob/main/README.md#network
+```
+
+The kinds are `site`, `cluster`, `host`, `service`, `operation`, `database`,
+`storage`, `queue`, `web-app` and `external`. The rules, in short:
+
+- Every node and edge cites where it comes from (`sources`).
+- No IP addresses, ports or `host:port` in any text; link the config file.
+- No secrets, not even as examples.
+- Ids are lowercase with dashes, match the file name, and never change.
+  Point at the site's shared nodes by id; don't copy them.
+- Not sure? Write what is most likely and say what needs checking under
+  `review`.
+
+`tools/check_graph.py` is Sherlock's checker, copied at the version named in
+`graph.config.json`; Sherlock runs the same checks when it merges your graph.
+
+## What happens on merge
+
+The check runs on every pull request. Merging to `main` publishes
+`graph.json`, and Sherlock picks it up within the hour. If a published graph
+ever fails Sherlock's check, Sherlock keeps using your last good one and its
+`/health` page says why.

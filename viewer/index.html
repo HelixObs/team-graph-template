@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team graph</title>
+<style>
+  :root { --bg: #fff; --fg: #1d1d1f; --muted: #6e6e73; --line: #e3e3e6; --soft: #f5f5f7; --accent: #2e5bd8;
+          --bad: #b42318; --warn: #9a6700; --mine: #e8efff; font: 14px/1.45 system-ui, sans-serif; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161618; --fg: #ececef; --muted: #9a9aa2; --line: #2c2c31; --soft: #1f1f23; --accent: #8aa8ff;
+            --bad: #ff8a80; --warn: #e3b341; --mine: #1f2a45; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+  header { padding: 12px 20px; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 16px; margin: 0; }
+  header .counts { color: var(--muted); }
+  main { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; min-height: 0; }
+  nav { border-right: 1px solid var(--line); overflow: auto; padding: 12px; }
+  nav input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: var(--fg); margin-bottom: 8px; }
+  nav ul { list-style: none; margin: 0; padding-left: 14px; }
+  nav > ul { padding-left: 0; }
+  nav li > a { display: block; padding: 2px 6px; border-radius: 4px; color: var(--fg); text-decoration: none; cursor: pointer; }
+  nav li > a.shared { color: var(--muted); }
+  nav li > a.mine { background: var(--mine); }
+  nav li > a.on { outline: 2px solid var(--accent); }
+  .kind { color: var(--muted); font-size: 12px; margin-left: 4px; }
+  section { overflow: auto; padding: 20px 28px; }
+  section h2 { margin: 0 0 4px; font-size: 20px; }
+  section h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 20px 0 6px; }
+  .summary { font-size: 15px; margin: 6px 0 0; }
+  .review { border-left: 3px solid var(--warn); padding: 4px 10px; margin-top: 12px; background: var(--soft); }
+  .edge { margin: 4px 0; }
+  .edge a, .link { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .why { color: var(--muted); }
+  .src { font-size: 12px; color: var(--muted); margin-left: 6px; }
+  code { background: var(--soft); padding: 1px 4px; border-radius: 4px; }
+  .problems { padding: 12px 20px; margin: 0; }
+  .problems li { margin: 2px 0; }
+  .problems .error { color: var(--bad); }
+  .problems .warning { color: var(--warn); }
+  .empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Team graph</h1>
+  <span class="counts" id="counts"></span>
+  <a class="link" id="show-problems"></a>
+</header>
+<main>
+  <nav>
+    <input id="search" placeholder="Find a node" autocomplete="off">
+    <ul id="tree"></ul>
+  </nav>
+  <section id="detail"><p class="empty">Pick a node on the left.</p></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const url = (u) => /^https?:\/\//.test(u || "") ? esc(u) : "#";
+
+let byId = new Map(), mine = new Set(), check = {errors: [], warnings: []}, selected = null;
+
+async function load(file, fallback) {
+  try { const r = await fetch(file, {cache: "no-cache"}); return r.ok ? await r.json() : fallback; } catch { return fallback; }
+}
+
+async function main() {
+  const [graph, site, result] = await Promise.all([load("graph.json", {nodes: []}), load("site.json", {nodes: []}), load("check.json", {})]);
+  check = {errors: result.errors || [], warnings: result.warnings || []};
+  for (const n of site.nodes || []) byId.set(n.id, n);
+  for (const n of graph.nodes || []) { byId.set(n.id, n); mine.add(n.id); }
+  $("title").textContent = result.team ? `${result.team}: team graph` : "Team graph";
+  document.title = $("title").textContent;
+  const edges = graph.nodes.reduce((s, n) => s + (n.depends_on || []).length + (n.flows_to || []).length, 0);
+  $("counts").textContent = `${mine.size} nodes, ${edges} edges · ${check.errors.length} error(s), ${check.warnings.length} warning(s)`;
+  $("show-problems").textContent = check.errors.length + check.warnings.length ? "Show problems" : "";
+  $("show-problems").onclick = showProblems;
+  $("search").oninput = drawTree;
+  drawTree();
+  const start = location.hash.slice(1);
+  if (byId.has(start)) select(start); else if (check.errors.length) showProblems();
+}
+
+// The tree shows this team's nodes under what they run on; shared parents are greyed.
+function drawTree() {
+  const q = $("search").value.trim().toLowerCase();
+  const match = (n) => !q || n.id.includes(q) || (n.name || "").toLowerCase().includes(q);
+  const keep = new Set();
+  for (const id of mine) {
+    if (!match(byId.get(id))) continue;
+    for (let cur = id, seen = new Set(); cur && byId.has(cur) && !seen.has(cur); cur = byId.get(cur).runs_on) { keep.add(cur); seen.add(cur); }
+  }
+  const children = new Map();
+  const roots = [];
+  for (const id of keep) {
+    const parent = byId.get(id).runs_on;
+    if (parent && keep.has(parent)) (children.get(parent) || children.set(parent, []).get(parent)).push(id);
+    else roots.push(id);
+  }
+  const item = (id) => {
+    const n = byId.get(id), kids = (children.get(id) || []).sort();
+    const cls = [mine.has(id) ? "mine" : "shared", id === selected ? "on" : ""].join(" ");
+    return `<li><a class="${cls}" data-id="${esc(id)}">${esc(n.name || id)}<span class="kind">${esc(n.kind)}</span></a>` +
+           (kids.length ? `<ul>${kids.map(item).join("")}</ul>` : "") + "</li>";
+  };
+  $("tree").innerHTML = roots.sort().map(item).join("") || `<li class="empty">No nodes${q ? " match" : " yet"}.</li>`;
+  for (const a of $("tree").querySelectorAll("a[data-id]")) a.onclick = () => select(a.dataset.id);
+}
+
+function nodeLink(id) {
+  const n = byId.get(id);
+  if (!n) return `<code>${esc(id)}</code> <span class="why">(not in this graph or the site graph)</span>`;
+  return `<a data-id="${esc(id)}">${esc(n.name || id)}</a> <span class="kind">${esc(n.kind)}${mine.has(id) ? "" : ", shared"}</span>`;
+}
+
+function sources(list) {
+  return (list || []).map((s) => s.ref ? `<a class="src" href="${url(s.ref)}" target="_blank">${esc(s.title || s.kind)}</a>`
+                                       : `<span class="src">${esc(s.title || s.kind)}</span>`).join("");
+}
+
+function select(id) {
+  selected = id;
+  location.hash = id;
+  const n = byId.get(id);
+  const all = [...byId.values()];
+  const chain = [];
+  for (let cur = n.runs_on; cur && !chain.includes(cur); cur = byId.get(cur)?.runs_on) chain.push(cur);
+  const edgeList = (items) => items.length ? items.join("") : `<p class="empty">None.</p>`;
+  const deps = (n.depends_on || []).map((e) => `<div class="edge">${nodeLink(e.target)} <span class="why">${esc(e.why)}</span>${sources(e.sources)}</div>`);
+  const feeds = (n.flows_to || []).map((e) => `<div class="edge">${nodeLink(e.target)} <span class="why">${esc(e.what)}</span>${sources(e.sources)}</div>`);
+  const fedBy = all.flatMap((m) => (m.flows_to || []).filter((e) => e.target === id)
+    .map((e) => `<div class="edge">${nodeLink(m.id)} <span class="why">${esc(e.what)}</span></div>`));
+  const neededBy = all.flatMap((m) => (m.depends_on || []).filter((e) => e.target === id)
+    .map((e) => `<div class="edge">${nodeLink(m.id)} <span class="why">${esc(e.why)}</span></div>`));
+  const runsHere = all.filter((m) => m.runs_on === id).map((m) => `<div class="edge">${nodeLink(m.id)}</div>`);
+  const links = [
+    n.runbook && `<div><a class="link" href="${url(n.runbook)}" target="_blank">Runbook</a></div>`,
+    n.repo && `<div><a class="link" href="${url(n.repo)}" target="_blank">Code</a></div>`,
+    ...(n.docs || []).map((d) => `<div><a class="link" href="${url(d)}" target="_blank">${esc(d)}</a></div>`),
+    ...(n.config || []).map((d) => `<div><a class="link" href="${url(d)}" target="_blank">Config: ${esc(d)}</a></div>`),
+    ...(n.links || []).map((l) => `<div><a class="link" href="${url(l.url)}" target="_blank">${esc(l.label)}</a></div>`),
+  ].filter(Boolean);
+  const dep = n.deployment;
+  const problems = [...check.errors.map((m) => ["error", m]), ...check.warnings.map((m) => ["warning", m])]
+    .filter(([, m]) => m.startsWith(id + ":"));
+  $("detail").innerHTML = `
+    <h2>${esc(n.name || id)}</h2>
+    <div class="why"><code>${esc(id)}</code> · ${esc(n.kind)}${mine.has(id) ? "" : " · shared node from the site graph"}${n.path ? ` · ${esc(n.path)}` : ""}</div>
+    <p class="summary">${esc(n.summary)}</p>
+    ${n.description ? `<p>${esc(n.description)}</p>` : ""}
+    ${n.review ? `<div class="review"><b>Not yet confirmed.</b> ${esc(n.review)}</div>` : ""}
+    ${problems.length ? `<ul class="problems">${problems.map(([k, m]) => `<li class="${k}">${k}: ${esc(m)}</li>`).join("")}</ul>` : ""}
+    <h3>Runs on</h3>${chain.length ? chain.map((c) => `<div class="edge">${nodeLink(c)}</div>`).join("") : `<p class="empty">${n.kind === "site" ? "A site runs on nothing." : "Not set."}</p>`}
+    <h3>Depends on</h3>${edgeList(deps)}
+    <h3>Sends data to</h3>${edgeList(feeds)}
+    <h3>Gets data from</h3>${edgeList(fedBy)}
+    <h3>Needed by</h3>${edgeList(neededBy)}
+    ${runsHere.length ? `<h3>Runs here</h3>${runsHere.join("")}` : ""}
+    ${links.length ? `<h3>Links</h3>${links.join("")}` : ""}
+    ${(n.logs || []).length ? `<h3>Logs</h3>${n.logs.map((l) => `<div>${esc(l).replace(/`([^`]+)`/g, "<code>$1</code>")}</div>`).join("")}` : ""}
+    ${dep ? `<h3>Deployment</h3><div>${esc(dep.framework)}${dep.name ? `: <code>${esc(dep.name)}</code>` : ""}${dep.stack ? ` in <code>${esc(dep.stack)}</code>` : ""}</div>
+            ${dep.start ? `<div><a class="link" href="${url(dep.start)}" target="_blank">How to start or restart it</a></div>` : ""}
+            ${dep.note ? `<div class="why">${esc(dep.note)}</div>` : ""}` : ""}
+    <h3>Sources</h3>${(n.sources || []).length ? (n.sources).map((s) => `<div>${s.ref ? `<a class="link" href="${url(s.ref)}" target="_blank">${esc(s.title || s.ref)}</a>` : esc(s.title || s.kind)} <span class="why">${esc(s.kind)}${s.checked ? `, checked ${esc(s.checked)}` : ""}</span></div>`).join("") : `<p class="empty">None.</p>`}`;
+  for (const a of $("detail").querySelectorAll("a[data-id]")) a.onclick = () => select(a.dataset.id);
+  drawTree();
+}
+
+function showProblems() {
+  selected = null;
+  history.replaceState(null, "", location.pathname);
+  $("detail").innerHTML = `<h2>Problems</h2><p class="why">From <code>python3 tools/graph.py check</code>. Errors must be fixed before the graph is published.</p>
+    <ul class="problems">${check.errors.map((m) => `<li class="error">error: ${esc(m)}</li>`).join("")}
+    ${check.warnings.map((m) => `<li class="warning">warning: ${esc(m)}</li>`).join("")}</ul>`;
+  drawTree();
+}
+
+main();
+</script>
+</body>
+</html>
