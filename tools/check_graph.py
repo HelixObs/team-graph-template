@@ -334,32 +334,7 @@ def check(graph, draft: bool = False) -> tuple[list[str], list[str]]:
         if nid not in state:
             visit(nid, [])
 
-    _check_teams(graph.get("teams"), errors)
     return errors, warnings
-
-
-def _check_teams(teams, errors: list[str]) -> None:
-    """A site graph may list the team graphs Sherlock merges into it."""
-    if teams is None:
-        return
-    if not isinstance(teams, list):
-        errors.append("teams must be a list")
-        return
-    names = set()
-    for i, t in enumerate(teams):
-        if not isinstance(t, dict):
-            errors.append(f"teams[{i}] must be an object")
-            continue
-        name = t.get("name")
-        if not isinstance(name, str) or not ID_RE.match(name):
-            errors.append(f"teams[{i}]: name {name!r} must be lowercase kebab-case")
-        elif name in names:
-            errors.append(f"teams[{i}]: {name} is listed twice")
-        names.add(name)
-        if not _is_url(t.get("graph")):
-            errors.append(f"teams[{i}]: graph must be the http(s) URL of the team's graph.json")
-        for extra in sorted(set(t) - {"name", "graph"}):
-            errors.append(f"teams[{i}]: unknown field {extra!r}")
 
 
 def main(argv: list[str]) -> int:

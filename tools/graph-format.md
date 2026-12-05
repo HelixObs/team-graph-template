@@ -1,4 +1,4 @@
-<!-- Copied from HelixObs/sherlock formats/graph.md at 95ad8dbd86f22a0bb498bf2686e01fad043c366c. In this repo each node is a YAML file, systems/nodes/<kind>/<id>.yaml, with the fields below, and `python3 tools/graph.py check` runs the check. The other files this page mentions (the schema, the prompt, the example) are in the Sherlock repo. -->
+<!-- Copied from HelixObs/sherlock formats/graph.md at 80b5fcac472127a6f252eaf6dca8401951e5e0c3. In this repo each node is a YAML file, systems/nodes/<kind>/<id>.yaml, with the fields below, and `python3 tools/graph.py check` runs the check. The other files this page mentions (the schema, the prompt, the example) are in the Sherlock repo. -->
 
 # System graph format
 
@@ -50,8 +50,7 @@ retell them: conditions, timings and quirks belong in the docs it links to.
 }
 ```
 
-`generated` (when the file was built) is optional. A site graph may also
-list `teams` (see [Team graphs](#team-graphs)). Other top-level keys are
+`generated` (when the file was built) is optional. Other top-level keys are
 ignored, so a site can keep extra data in the same file, such as guided
 tours for people. See
 [`example-graph.json`](example-graph.json) for a complete graph.
@@ -168,12 +167,13 @@ and quoted into chat. Link the config file that has them instead.
 ## Team graphs
 
 When several teams each run part of a site, each team can keep its own
-graph, in its own repo, and the site graph lists them:
+graph, in its own repo. The site's Sherlock deployment lists them in its
+team graphs file (`TEAM_GRAPHS_FILE`), one team per line, its name then the
+URL of its graph:
 
-```json
-"teams": [
-  {"name": "ingest", "graph": "https://github.com/ingest-org/ingest-graph/releases/latest/download/graph.json"}
-]
+```
+# name   graph
+ingest   https://github.com/ingest-org/ingest-graph/releases/latest/download/graph.json
 ```
 
 The site graph keeps the parts everyone shares (sites, clusters, common
@@ -219,8 +219,8 @@ It prints each problem and exits 1 if there are errors. Fix errors before
 publishing; read the warnings.
 
 Publish the file anywhere Sherlock can fetch it over HTTPS, and set
-`EXPLORER_GRAPH_URL` or `CODE_GRAPH_URL`, or list it under the site graph's
-`teams`. A GitHub release asset
+`EXPLORER_GRAPH_URL` or `CODE_GRAPH_URL`, or list it in the team graphs
+file. A GitHub release asset
 (`https://github.com/OWNER/REPO/releases/download/TAG/FILE`, or
 `.../releases/latest/download/FILE`) is fetched with Sherlock's token for
 OWNER, so it can live in a private repo. Sherlock re-fetches at most once an

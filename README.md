@@ -28,10 +28,11 @@ browser can't do this.
 4. If the site graph is private, add a repo secret `SITE_GRAPH_TOKEN` with a
    token that can read it.
 5. Merge something to `main` once, so the publish workflow creates the
-   `graph` release. Then ask your site maintainer to register this URL:
+   `graph` release.
+6. Ask whoever runs your site's Sherlock to add your team to its team list
+   (`team-graphs.txt`) with this URL, and give Sherlock read access with a
+   fine-grained token for your org, as your site's guide describes:
    `https://github.com/<org>/<repo>/releases/download/graph/graph.json`
-6. Give Sherlock read access with a fine-grained token for your org, as
-   your site's guide describes.
 
 ## Working on the graph
 
