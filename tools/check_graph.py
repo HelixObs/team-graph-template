@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Check a system graph against Sherlock's graph format (formats/graph.md).
 
-    python3 check_graph.py graph.json            # a reviewed graph
-    python3 check_graph.py --draft graph.json    # a draft: gaps a review fills in are warnings
+    python3 check_graph.py graph.json            # nodes marked for review are drafts, the rest reviewed
+    python3 check_graph.py --draft graph.json    # every node a draft: gaps a review fills in are warnings
 
 Prints one line per problem and exits 1 if there are errors. Needs only the
 Python standard library, so it runs anywhere the graph is written.
@@ -185,7 +185,8 @@ def check(graph, draft: bool = False) -> tuple[list[str], list[str]]:
     """(errors, warnings) for a parsed graph."""
     errors: list[str] = []
     warnings: list[str] = []
-    gaps = warnings if draft else errors  # what a review fills in later
+    # What a review fills in later: warnings on a node marked for review (or in a draft), errors once reviewed.
+    gaps_of = lambda n: warnings if draft or n.get("review") else errors
 
     if not isinstance(graph, dict) or not isinstance(graph.get("nodes"), list):
         return ["the file must be a JSON object with a nodes list"], []
@@ -204,6 +205,7 @@ def check(graph, draft: bool = False) -> tuple[list[str], list[str]]:
         by_id[nid] = _shape(n, nid, errors)
 
     for nid, n in by_id.items():
+        gaps = gaps_of(n)
         kind = n.get("kind")
         for extra in sorted(set(n) - NODE_FIELDS):
             errors.append(f"{nid}: unknown field {extra!r}")

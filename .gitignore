@@ -1,3 +1,4 @@
 graph.json
 .cache/
 __pycache__/
+.sherlock-kit/
