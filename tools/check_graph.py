@@ -40,7 +40,12 @@ ADDRESS = [
     re.compile(r"\b[a-z][\w.-]*:\d{2,5}\b", re.I),          # host:port
     re.compile(r"\b(?:tcp|udp|ipc|ws|wss)://\S+", re.I),    # non-web URLs
     re.compile(r"\bports?\s+\d{2,5}", re.I),                # "port 5432"
+    re.compile(r"\b(?:tcp|udp)\s*:\s*\d{2,5}\b", re.I),        # "tcp :2375"
+    re.compile(r"<address>(?:-\d{2,5})?"),                    # a redacted address left in
 ]
+ADDRESS_ID = re.compile(r"(?:^|-)(?:addr[0-9a-f]{5,}|(?:tcp|udp)-.*-\d{2,5})(?:-|$)")
+FILE_LIKE = re.compile(r"\.(?:ya?ml|json|toml|ini|cfg|conf|pkl|p|npy|npz|pt|pem|key|crt|txt|csv|html|py|sh|sqlite3?|db)$"
+                       r"|^/(?:etc|dev|proc|sys)/|^/var/run/", re.I)
 
 
 def _is_url(v) -> bool:
@@ -56,7 +61,7 @@ def _address(text: str) -> str | None:
 
 
 def _text_fields(node: dict):
-    for f in ("summary", "description", "review"):
+    for f in ("name", "summary", "description", "review"):
         yield f, node.get(f) or ""
     for i, line in enumerate(node.get("logs") or []):
         yield f"logs[{i}]", line
@@ -292,6 +297,12 @@ def check(graph, draft: bool = False) -> tuple[list[str], list[str]]:
             hit = _address(text)
             if hit:
                 errors.append(f"{nid}: {field} contains {hit!r}; leave addresses and ports out and link the config file instead")
+        if ADDRESS_ID.search(nid):
+            errors.append(f"{nid}: the id is built from an address or port; give it a plain id from what it is")
+        if kind == "storage" and isinstance(n.get("name"), str) and FILE_LIKE.search(n["name"].strip()) \
+                and not re.search(r"[*{<]|YYYY", n["name"]):
+            warnings.append(f"{nid}: looks like a single file or device, not storage (a file system, an area of one, or an object store); "
+                            "a config file belongs in its service's config field")
         if n.get("review"):
             warnings.append(f"{nid}: marked for review: {n['review']}")
 
