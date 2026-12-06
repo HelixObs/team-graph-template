@@ -1,5 +1,4 @@
-<!-- Copied from HelixObs/sherlock formats/graph.md at 80b5fcac472127a6f252eaf6dca8401951e5e0c3. In this repo each node is a YAML file, systems/nodes/<kind>/<id>.yaml, with the fields below, and `python3 tools/graph.py check` runs the check. The other files this page mentions (the schema, the prompt, the example) are in the Sherlock repo. -->
-
+<!-- Copied from HelixObs/sherlock formats/graph.md at c539a4ceab8d95cd26f7ae63b15e8a7e2c5fae8b. In this repo each node is a YAML file, systems/nodes/<kind>/<id>.yaml, with the fields below, and `python3 tools/graph.py check` runs the check. The other files this page mentions (the schema, the prompt, the example) are in the Sherlock repo. -->
 # System graph format
 
 A system graph is one JSON file: the parts of a site's systems (sites,
@@ -15,6 +14,11 @@ Both use this format. A node with the same id in both is the same system:
 Sherlock shows the system graph's node and uses the code graph for the
 detail the system graph leaves out. So when writing the system graph, reuse
 the code graph's ids where they exist.
+
+A team's graph ([Team graphs](#team-graphs)) holds both: the kit writes its
+nodes into the team's repo, marked for review, next to the ones people
+wrote, so the team has one graph and one set of ids. A separate code graph
+is for a site that has not moved its kit output into team graphs.
 
 The files here:
 
@@ -181,7 +185,8 @@ hosts); a team graph has the team's own nodes and points at the shared ones
 by id. On every refresh Sherlock fetches each team graph and merges them
 into the site graph:
 
-- Each team graph must pass as reviewed once merged. If it doesn't, or it
+- Each team graph must pass the check once merged: nodes marked for
+  review as drafts, the rest as reviewed ([Reviewed and draft](#reviewed-and-draft)). If it doesn't, or it
   can't be fetched, Sherlock uses the last copy of it that did, and leaves
   it out if there is none.
 - Ids are unique across the site: a team graph that reuses an id the site
@@ -195,9 +200,22 @@ into the site graph:
 Each team's graph is fetched with that team's GitHub token, so it can live
 in a private repo in the team's own GitHub organisation.
 
+A team graph can mix what people wrote with what the
+[kit](../kit/README.md) found in the team's code. The kit's nodes carry its
+`review` note until someone has checked them; a rerun of the kit may rewrite
+those, and only adds to the rest, saying what it added in a `review` note.
+What the team decided about the kit's output (which of its nodes are the
+team's under another id, what to leave out) is kept in `sherlock-kit.yaml`
+in the team's repo.
+
 ## Reviewed and draft
 
-| Check | Reviewed | Draft |
+Each node is checked as **reviewed**, or as a **draft** when it has a
+`review` note: a node still marked for review may have the gaps a review
+fills in. `--draft` checks every node as a draft, for a graph that is all
+generated.
+
+| Check | Reviewed node | Draft node |
 |---|---|---|
 | Shape, ids, kinds, URLs, edge targets, `runs_on` tree, deployment, no network details | error | error |
 | `runs_on` missing, or on a kind it can't run on | error | warning |
@@ -205,14 +223,14 @@ in a private repo in the team's own GitHub organisation.
 | `part_of` not a node; `review` notes; `unknown` framework; no `start`; `flows_to` cycle not marked `loop` | warning | warning |
 | An edge without `sources` | allowed | allowed |
 
-The system graph should pass as reviewed. A generated graph is published as
-a draft and reviewed over time.
+Removing a node's `review` note says it has been checked, so the gaps
+become errors until they are filled.
 
 ## Checking and publishing
 
 ```bash
-python3 check_graph.py graph.json            # reviewed
-python3 check_graph.py --draft graph.json    # draft
+python3 check_graph.py graph.json            # nodes with a review note as drafts, the rest as reviewed
+python3 check_graph.py --draft graph.json    # every node as a draft
 ```
 
 It prints each problem and exits 1 if there are errors. Fix errors before

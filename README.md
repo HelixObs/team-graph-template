@@ -29,15 +29,29 @@ doesn't open).
 2. In `graph.config.json`, set `team` to your team's name (lowercase, with
    dashes) and `site_graph` to the URL of your site's graph, which your site
    maintainer gives you.
-3. Name your reviewers in `.github/CODEOWNERS`.
-4. If the site graph is private, add a repo secret `SITE_GRAPH_TOKEN` with a
+3. If your site publishes a knowledge base for Sherlock (its wiki, as
+   `kb.sqlite3`), set `kb_repo` to the repo whose releases hold it, as
+   `owner/repo`; your site maintainer knows. The kit looks for runbooks
+   there. Leave it empty otherwise.
+4. Name your reviewers in `.github/CODEOWNERS`.
+5. If the site graph is private, add a repo secret `SITE_GRAPH_TOKEN` with a
    token that can read it.
-5. Merge something to `main` once, so the publish workflow creates the
+6. Merge something to `main` once, so the publish workflow creates the
    `graph` release.
-6. Ask whoever runs your site's Sherlock to add your team to its team list
+7. Ask whoever runs your site's Sherlock to add your team to its team list
    (`team-graphs.txt`) with this URL, and give Sherlock read access with a
    fine-grained token for your org, as your site's guide describes:
    `https://github.com/<org>/<repo>/releases/download/graph/graph.json`
+
+## Studying your code with the kit
+
+The skill can also study your code repos with
+[sherlock-kit](https://github.com/HelixObs/sherlock/tree/main/kit), which
+finds services, queues, databases and the connections between them, and
+writes them here as nodes marked for review. It needs access to the HelixObs
+GitHub organisation; ask whoever runs Sherlock. The kit never changes a node
+a person has checked, and `sherlock-kit.yaml` records what your team decided
+about its output, so you can run it again when the code changes.
 
 ## Working on the graph
 
