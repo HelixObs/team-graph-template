@@ -2,5 +2,5 @@
   "team": "my-team",
   "site_graph": "https://example.org/systems/graph.json",
   "kb_repo": "",
-  "checker": "HelixObs/sherlock formats/check_graph.py at 2d48d66449c207b4a62d4540bf0c3ef97ad6c144"
+  "checker": "HelixObs/sherlock formats/check_graph.py at c539a4ceab8d95cd26f7ae63b15e8a7e2c5fae8b"
 }
