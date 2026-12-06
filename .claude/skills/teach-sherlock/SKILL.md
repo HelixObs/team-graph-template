@@ -90,8 +90,9 @@ it if they say no, or if the systems are mostly hardware or hand-run.
      after them under `runbook_base`. Check them with the rest.
    - `suggest_links`: candidate runbook and restart pages whose title or
      heading names the system, from the wiki, READMEs and playbooks. Ask
-     which is right; set `runbook`, or `deployment.start`, to it. Don't
-     write a runbook if one exists.
+     which is right; set `runbook`, or `deployment.start`, to it. When none
+     fits, add `{node, field}` under `no_link` in `sherlock-kit.yaml`, so the
+     next export doesn't ask again. Don't write a runbook if one exists.
 5. Keep everything the kit finds, every queue and path included: you never
    know who will ask. Drop a node (`drop_node`) only when it is wrong,
    retired, or the same thing as another node.
