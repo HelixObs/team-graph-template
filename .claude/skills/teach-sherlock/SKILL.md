@@ -24,7 +24,7 @@ Files you use:
 | `systems/nodes/<kind>/<id>.yaml` | One node per file; what you write |
 | `tools/graph-format.md` | The format: every field, the kinds, what each may run on, sources, deployment |
 | `tools/graph.py` | `check` builds `graph.json` and checks it with the site's shared nodes; `view` opens it in a browser |
-| `graph.config.json` | The team's name, the site graph's URL, and the site's knowledge base (`kb_repo`) if it has one |
+| `graph.config.json` | The team's name, the site graph's URL, the site's knowledge base (`kb_repo`) and the team's runbook folder (`runbook_base`), if they have them |
 | `sherlock-kit.yaml` | What the team decided about the kit's output: which of its nodes are theirs, what to leave out |
 
 The person you work with knows the systems; you do the reading and the
@@ -43,7 +43,10 @@ them only what the documents can't tell you.
    systems today: what is described, what has no source, what has no
    runbook or deployment, what is marked for review.
 4. Ask which systems they want to cover now, and which repos and documents
-   to read: repos, design docs, papers, slides, wiki pages.
+   to read: repos, design docs, papers, slides, wiki pages. Ask where their
+   runbooks live: if they keep one folder per operation in a GitHub repo,
+   set `runbook_base` in `graph.config.json` to that folder, so the kit links
+   each operation to its runbook without guessing.
 
 When asked to **update** ("update Sherlock on X"), do the same for those
 nodes only, reread the sources they cite, and change only what moved.
@@ -83,9 +86,12 @@ it if they say no, or if the systems are mostly hardware or hand-run.
    - `added_to`: the team's own nodes the kit added edges or fields to, with
      a note saying what. Keep what is right; for what is not, remove it and
      add it under `drop_edge` (`{node, field, target}`) so a rerun leaves it out.
-   - `suggest_links`: candidate runbook and restart pages, from the wiki,
-     READMEs and playbooks. Ask which is right; set `runbook`, or
-     `deployment.start`, to it. Don't write a runbook if one exists.
+   - `runbooks_from_base`: nodes the kit linked to the runbook folder named
+     after them under `runbook_base`. Check them with the rest.
+   - `suggest_links`: candidate runbook and restart pages whose title or
+     heading names the system, from the wiki, READMEs and playbooks. Ask
+     which is right; set `runbook`, or `deployment.start`, to it. Don't
+     write a runbook if one exists.
 5. Keep everything the kit finds, every queue and path included: you never
    know who will ask. Drop a node (`drop_node`) only when it is wrong,
    retired, or the same thing as another node.
