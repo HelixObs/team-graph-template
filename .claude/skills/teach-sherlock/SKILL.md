@@ -72,9 +72,11 @@ it if they say no, or if the systems are mostly hardware or hand-run.
    Tell the person when each repo is done. Repeat until the task is `done`.
 4. Export into this repo: `sherlock-kit export --into .`
    It writes the kit's nodes, each marked for review, and prints a report.
-   Go through it with the person:
+   Go through it with the person, asking as in "How to ask the person"
+   below:
    - `suggest_same`: kit nodes that may be one the team or the site already
-     has. Ask; record yes as `<kit id>: <their id>` under `same`, and no as
+     has. For each pair, look at both sides first (where each runs, its
+     deployment, the code or page it cites) and make your call. Record yes as `<kit id>: <their id>` under `same`, and no as
      `[<kit id>, <their id>]` under `different`, in `sherlock-kit.yaml`.
      Export again after, and repeat: each round of answers can surface new
      suggestions, until there are none.
@@ -94,14 +96,44 @@ before merging." until a person has checked it: replace the note with the
 open questions, or remove it. The kit may rewrite or delete a node that
 still has its note; it never changes what a person has checked.
 
+### How to ask the person
+
+A study raises hundreds of questions. The person's time goes on the ones
+only they can answer, so do the work first and ask for confirmation, not
+for analysis:
+
+1. **Look before asking.** For each item, read what the kit and the
+   documents say (both sides of a pair, the code a node cites) and make a
+   call with a one-line reason.
+2. **Sort by how sure you are.** Clear yes, clear no, and "your call".
+   Show the clear groups as short lists with an example or two and the
+   reason they share; show "your call" as a table:
+
+   | Kit node | Their node | My call | Why |
+   |---|---|---|---|
+   | `ingest-db-backup` | `ingest-db` | different | a backup job, not the database |
+   | `web-frontend` | `portal` | ? | same host and unit name, but different repos |
+
+3. **Ask once for the clear groups**: "Record the clear ones as proposed,
+   so you only answer the table?" Then the person answers only what you
+   couldn't settle. Use a multiple-choice question when your tool has one.
+4. **Group the rest.** For the first pass, one row per group (what it is,
+   how many, your proposal), not one question per node.
+5. **Don't guess what only the person knows.** Where something lives, or
+   whether it is still used: leave it open and ask in plain words. Record
+   the answer as a `manual` source.
+6. **Work in rounds.** Apply the answers, export, and bring only what is
+   new. Say so plainly when a later look shows one of your earlier calls
+   was wrong, and fix it.
+
 ### First pass over the kit's nodes
 
 The check catches broken references, not a misleading graph. After each
 export, go through every one of the kit's nodes (list and group them with a
 small script; don't sample) for the problems below, in this order, since
-each step changes what the next one sees. Most come in groups: bring the
-person one decision per group, with your proposal and the members listed,
-not one question per node. Fix what breaks a rule without asking.
+each step changes what the next one sees. Most come in groups: bring them
+to the person as in "How to ask the person", with the members of each
+group listed. Fix what breaks a rule without asking.
 
 Compare against this repo's nodes and the site graph's
 (`.cache/site-graph.json`). If `site_graph` is empty, this repo is the
