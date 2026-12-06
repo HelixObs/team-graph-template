@@ -1,4 +1,4 @@
-<!-- Copied from HelixObs/sherlock formats/graph.md at c539a4ceab8d95cd26f7ae63b15e8a7e2c5fae8b. In this repo each node is a YAML file, systems/nodes/<kind>/<id>.yaml, with the fields below, and `python3 tools/graph.py check` runs the check. The other files this page mentions (the schema, the prompt, the example) are in the Sherlock repo. -->
+<!-- Copied from HelixObs/sherlock formats/graph.md at 6e23bdd70f48c3345726598effdf57df17a0b858. In this repo each node is a YAML file, systems/nodes/<kind>/<id>.yaml, with the fields below, and `python3 tools/graph.py check` runs the check. The other files this page mentions (the schema, the prompt, the example) are in the Sherlock repo. -->
 # System graph format
 
 A system graph is one JSON file: the parts of a site's systems (sites,
@@ -164,9 +164,19 @@ Not sure yet? `"framework": "unknown"` passes, as a warning.
 ### No network details
 
 No IP addresses, `host:port` pairs, port numbers or non-web URLs
-(`tcp://…`) in any text: summaries, descriptions, review notes, logs, link
-labels, source titles, edge `why`/`what`. Graphs get published
-and quoted into chat. Link the config file that has them instead.
+(`tcp://…`) in any text: names, summaries, descriptions, review notes,
+logs, link labels, source titles, edge `why`/`what`. Graphs get published
+and quoted into chat. Link the config file that has them instead. Ids
+built from an address or port (`queue-tcp-addr4f2c1a-9000`) are refused
+too: give the node a plain id from what it is.
+
+### Storage is a file system
+
+A `storage` node is a file system, an area of one, or an object store. A
+node whose name is a single file or device (`settings.yaml`, `/etc/…`,
+`/dev/…`) is warned about: a service's config file belongs in its `config`
+field. Keep one only when its failure stops work, such as a certificate
+that expires.
 
 ## Team graphs
 
