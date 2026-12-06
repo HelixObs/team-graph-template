@@ -33,12 +33,17 @@ doesn't open).
    `kb.sqlite3`), set `kb_repo` to the repo whose releases hold it, as
    `owner/repo`; your site maintainer knows. The kit looks for runbooks
    there. Leave it empty otherwise.
-4. Name your reviewers in `.github/CODEOWNERS`.
-5. If the site graph is private, add a repo secret `SITE_GRAPH_TOKEN` with a
+4. If your runbooks live in one GitHub folder with a subfolder per operation
+   (`runbooks/<operation>/README.md`), set `runbook_base` to that folder's
+   address, e.g. `https://github.com/<org>/<repo>/tree/main/runbooks`. The kit
+   then links each operation to the runbook named after it, and never offers
+   one operation's runbook for another. Leave it empty otherwise.
+5. Name your reviewers in `.github/CODEOWNERS`.
+6. If the site graph is private, add a repo secret `SITE_GRAPH_TOKEN` with a
    token that can read it.
-6. Merge something to `main` once, so the publish workflow creates the
+7. Merge something to `main` once, so the publish workflow creates the
    `graph` release.
-7. Ask whoever runs your site's Sherlock to add your team to its team list
+8. Ask whoever runs your site's Sherlock to add your team to its team list
    (`team-graphs.txt`) with this URL, and give Sherlock read access with a
    fine-grained token for your org, as your site's guide describes:
    `https://github.com/<org>/<repo>/releases/download/graph/graph.json`
