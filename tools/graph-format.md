@@ -1,4 +1,4 @@
-<!-- Copied from HelixObs/sherlock formats/graph.md at 6e23bdd70f48c3345726598effdf57df17a0b858. In this repo each node is a YAML file, systems/nodes/<kind>/<id>.yaml, with the fields below, and `python3 tools/graph.py check` runs the check. The other files this page mentions (the schema, the prompt, the example) are in the Sherlock repo. -->
+<!-- Copied from HelixObs/sherlock formats/graph.md at dc76bc9e00d3cb1b3131652b04ec3055e1d050e4. In this repo each node is a YAML file, systems/nodes/<kind>/<id>.yaml, with the fields below, and `python3 tools/graph.py check` runs the check. The other files this page mentions (the schema, the prompt, the example) are in the Sherlock repo. -->
 # System graph format
 
 A system graph is one JSON file: the parts of a site's systems (sites,
