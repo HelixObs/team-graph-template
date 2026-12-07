@@ -3,5 +3,5 @@
   "site_graph": "https://example.org/systems/graph.json",
   "kb_repo": "",
   "runbook_base": "",
-  "checker": "HelixObs/sherlock formats/check_graph.py at 6e23bdd70f48c3345726598effdf57df17a0b858"
+  "checker": "HelixObs/sherlock formats/check_graph.py at dc76bc9e00d3cb1b3131652b04ec3055e1d050e4"
 }
